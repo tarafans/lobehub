@@ -167,6 +167,37 @@ describe('createRouterRuntime textToSpeech', () => {
     vi.unstubAllGlobals();
   });
 
+  it('routes apiType aniwaffle through the Aniwaffle runtime with the channel key', async () => {
+    const fetchMock = vi.fn(
+      async () => new Response(new Uint8Array([0xff, 0xf1, 0x50]), { status: 200 }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const Runtime = createRouterRuntime({
+      id: 'lobehub',
+      routers: [
+        {
+          apiType: 'aniwaffle',
+          models: ['waffle:0.1-preview'],
+          options: { apiKey: 'channel-waffle-key' },
+        },
+      ],
+    });
+
+    const result = await new Runtime().textToSpeech(
+      { input: 'Hi', model: 'waffle:0.1-preview', voice: 'builtin_voice_062' },
+      { metadata: { trigger: RequestTrigger.Tts } },
+    );
+
+    expect(result).toMatchObject({ format: 'aac' });
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('https://aniwaffle.com/v1/tts');
+    expect((init.headers as Record<string, string>).Authorization).toBe(
+      'Bearer channel-waffle-key',
+    );
+    vi.unstubAllGlobals();
+  });
+
   it('routes apiType doubaospeech through the Doubao Speech runtime with the channel key', async () => {
     const fetchMock = vi.fn(
       async () =>

@@ -1,5 +1,10 @@
 // @vitest-environment node
-import { LobeDoubaoSpeechAI, LobeFishAudioAI, ModelRuntime } from '@lobechat/model-runtime';
+import {
+  LobeAniwaffleAI,
+  LobeDoubaoSpeechAI,
+  LobeFishAudioAI,
+  ModelRuntime,
+} from '@lobechat/model-runtime';
 import { ModelProvider } from 'model-bank';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -8,6 +13,7 @@ import { buildPayloadFromKeyVaults, initModelRuntimeWithUserPayload } from './in
 vi.mock('@/server/globalConfig', () => ({ getServerAiProviderConfig: vi.fn() }));
 vi.mock('@/envs/llm', () => ({
   getLLMConfig: vi.fn(() => ({
+    ANIWAFFLE_API_KEY: 'server-waffle-key',
     DOUBAOSPEECH_API_KEY: 'server-doubao-key',
     FISHAUDIO_API_KEY: 'server-fish-key',
   })),
@@ -33,6 +39,25 @@ describe('initModelRuntimeWithUserPayload: Fish Audio', () => {
     expect(initModelRuntimeWithUserPayload(ModelProvider.FishAudio, {})['_runtime']).toMatchObject({
       apiKey: 'server-fish-key',
       baseURL: 'https://api.fish.audio',
+    });
+  });
+});
+
+describe('initModelRuntimeWithUserPayload: Aniwaffle', () => {
+  it('uses the user API key and endpoint, else ANIWAFFLE_API_KEY', () => {
+    const runtime = initModelRuntimeWithUserPayload(ModelProvider.Aniwaffle, {
+      apiKey: 'user-waffle-key',
+      baseURL: 'https://jp.aniwaffle.com',
+    });
+
+    expect(runtime['_runtime']).toBeInstanceOf(LobeAniwaffleAI);
+    expect(runtime['_runtime']).toMatchObject({
+      apiKey: 'user-waffle-key',
+      baseURL: 'https://jp.aniwaffle.com',
+    });
+    expect(initModelRuntimeWithUserPayload(ModelProvider.Aniwaffle, {})['_runtime']).toMatchObject({
+      apiKey: 'server-waffle-key',
+      baseURL: 'https://aniwaffle.com',
     });
   });
 });
